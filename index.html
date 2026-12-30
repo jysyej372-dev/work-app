@@ -21,7 +21,7 @@ button:active{filter:brightness(1.2)}button:disabled{opacity:.45}
 #btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #btns button{background:#3B6FB5;min-height:76px;font-weight:700;font-size:18px;padding:8px}
 #btns small{display:block;font-weight:400;font-size:13px;color:#D5E3F7}
-#btns .stop{background:#7A3036;grid-column:1/-1;min-height:56px}
+#btns .wide{grid-column:1/-1}#btns .stop{background:#7A3036;grid-column:1/-1;min-height:56px}
 .row{display:flex;gap:10px;align-items:center}.row input{flex:1;min-width:0}
 input{font:inherit;width:100%;padding:11px 12px;background:#2B2D31;color:#fff;border:1px solid #5B5E66;border-radius:10px;min-height:48px}
 .todo{display:flex;gap:12px;align-items:center;width:100%;background:#2B2D31;text-align:left;padding:10px 14px;margin-bottom:8px;font-weight:400}
@@ -40,6 +40,10 @@ label{display:block;font-weight:700;margin:16px 0 6px}.go{width:100%;background:
 #sheet button.sub{background:#1E1F22}
 #opts .list{max-height:46vh;overflow-y:auto}
 #opts .todo{background:#1E1F22;font-weight:400;font-size:16px;margin:0 0 8px;min-height:52px}#opts .todo.on i{background:#8FB8F0}#opts .todo small{display:block;color:#F0B450}
+#sheet{max-height:94vh;overflow-y:auto}#opts .tall{max-height:60vh}
+#opts details{background:#1E1F22;border-radius:10px;margin-bottom:8px}#opts summary{padding:13px 14px;font-weight:700;color:#fff;cursor:pointer;min-height:48px}
+#opts summary em{font-style:normal;font-weight:400;color:#F0B450;margin-left:8px}#opts .one{padding:9px 14px;border-top:1px solid #35373D;overflow-wrap:anywhere}#opts .one small,#foot{display:block;color:#B9BBC2;font-size:14px}
+#opts .todo b{margin-left:auto;flex:none;color:#FF8A80}#foot{white-space:pre-line;margin-top:10px}#opts .two{display:flex;gap:10px}
 #toast{position:fixed;left:16px;right:16px;bottom:24px;margin:auto;max-width:528px;background:#4A4D55;color:#fff;border-radius:12px;padding:14px 16px;white-space:pre-line;z-index:6;box-shadow:0 6px 20px #0008}
 #new{width:100%;background:#8A6420;margin-bottom:12px}
 footer{margin-top:28px;display:flex;justify-content:space-between;align-items:center;color:#9A9DA6;font-size:13px}
@@ -73,7 +77,7 @@ footer button{min-height:44px;padding:0 14px;font-size:14px}
 <script>
 'use strict';
 // 화면 판 번호. 화면을 고쳐 올릴 때 하나 올리고, 업무앱의 $script:RemotePageNeed 도 필요하면 맞춘다
-var V=2,API='https://api.telegram.org';
+var V=3,API='https://api.telegram.org';
 var $=function(i){return document.getElementById(i)},S=localStorage;
 var conf=JSON.parse(S.getItem('conf')||'null'),logs=JSON.parse(S.getItem('logs')||'[]'),offset=+(S.getItem('offset')||0);
 var want='',wait=null,ctl=null,gen=0,busy=false,trying=null,btnKey='';
@@ -113,7 +117,7 @@ function drawLogs(){
 var sheetLock=false;
 // 여러 개 고르기(이관 처리): 처음엔 모두 꺼져 있고, 고른 번호만 보낸다
 function openPick(m){
-  sheetLock=true;$('ask').textContent=m.text;var o=$('opts');o.textContent='';var on={},w=el('div','list');
+  sheetLock=true;isList=false;$('ask').textContent=m.text;var o=$('opts');o.textContent='';var on={},w=el('div','list');
   var go=el('button','','저장할 것을 골라 주세요');go.disabled=true;
   (m.items||[]).forEach(function(x){var b=el('button','todo'),s=el('span','',x.t);b.append(el('i'),s);
     if(x.why){s.append(el('small','',x.why));b.disabled=true}
@@ -122,9 +126,40 @@ function openPick(m){
   go.onclick=function(){closeSheet();ask({q:'choose',d:m.tid,n:Object.keys(on).map(Number)},'PC에 묻는 중…')};
   var no=el('button','sub','닫기 (저장 안 함)');no.onclick=closeSheet;o.append(w,go,no);$('shade').hidden=false;
 }
-function closeSheet(){$('shade').hidden=true}
+// 결과 목록(점검 결과·이익률): 나눠서 온 것을 다 모으면 한 번에 보여 준다
+var part={},isList=false;
+function gotList(m,age){
+  if(part.id!==m.id)part={id:m.id,p:[],n:0};
+  if(!part.p[m.i]){part.p[m.i]=m;part.n++}
+  if(part.n<m.c)return;
+  var a=part.p[0],rows=[],g='';part.p.forEach(function(x){(x.rows||[]).forEach(function(r){if(r.g)g=r.g;r.g=g;rows.push(r)})});part={};
+  if(age>(a.auto?3300:120))return;
+  if(a.auto&&!$('shade').hidden&&!isList){toast(a.text);return}
+  $('toast').hidden=true;openList(a,rows);
+}
+function openList(a,rows){
+  sheetLock=true;isList=true;$('ask').textContent=a.text;var o=$('opts');o.textContent='';
+  var w=el('div','list'+(a.act?'':' tall')),gs=[],on={},bs=[],go=null;
+  rows.forEach(function(r){var l=gs[gs.length-1];if(!l||l.g!==r.g)gs.push(l={g:r.g,r:[]});l.r.push(r)});
+  function mark(){var k=Object.keys(on).length;go.disabled=!k;go.textContent=k?k+'개 확인함':'확인한 것을 골라 주세요'}
+  gs.forEach(function(x){
+    if(a.act){w.append(el('div','tag',x.g));x.r.forEach(function(r){
+      var b=el('button','todo');b.append(el('i'),el('span','',r.t),el('b','',r.r));b.setAttribute('aria-pressed','false');
+      b.set=function(v){if(v)on[r.n]=1;else delete on[r.n];b.classList.toggle('on',v);b.setAttribute('aria-pressed',String(v))};
+      b.onclick=function(){b.set(!on[r.n]);mark()};bs.push(b);w.append(b)});return}
+    var d=el('details'),s=el('summary','',x.g);s.append(el('em','',x.r.length+'장'));d.append(s);if(gs.length<3)d.open=true;
+    x.r.forEach(function(r){var e=el('div','one',r.t);if(r.s)e.append(el('small','',r.s));d.append(e)});w.append(d)});
+  if(a.more)w.append(el('div','tag','그 밖에 '+a.more+'개 더 있어요. PC에서 봐 주세요.'));
+  o.append(w);if(a.foot){var f=el('div','',a.foot);f.id='foot';o.append(f)}
+  var no=el('button','sub','닫기');no.onclick=closeSheet;
+  if(a.act){go=el('button');mark();go.onclick=function(){closeSheet();ask({q:'seen',d:a.tid,n:Object.keys(on).map(Number)},'PC에 적는 중…')};
+    var all=el('button','sub','모두 고르기');all.onclick=function(){var v=Object.keys(on).length<bs.length;bs.forEach(function(b){b.set(v)});mark()};
+    var t=el('div','two');t.append(all,no);o.append(go,t)}else o.append(no);
+  $('shade').hidden=false;w.scrollTop=0;
+}
+function closeSheet(){isList=false;$('shade').hidden=true}
 function openSheet(m){
-  sheetLock=false;  $('ask').textContent=m.text;var o=$('opts');o.textContent='';
+  sheetLock=false;isList=false;$('ask').textContent=m.text;var o=$('opts');o.textContent='';
   (m.opts||[]).forEach(function(x){var b=el('button',/안 할/.test(x.t)?'sub':'',x.t);b.onclick=function(){closeSheet();ask({q:'pick',d:x.d})};o.append(b)});
   $('shade').hidden=false;var f=o.querySelector('button');if(f)f.focus();
 }
@@ -159,6 +194,7 @@ function got(msg){
   if(m.k==='home'){if(m.re===want||(age<30&&!m.re))drawHome(m)}
   else if(m.k==='ask'){if(age<170){$('toast').hidden=true;openSheet(m)}}
   else if(m.k==='pick'){if(age<290){$('toast').hidden=true;openPick(m)}else toast('시간이 지난 목록이에요. [이관 처리]를 다시 눌러 주세요.')}
+  else if(m.k==='list')gotList(m,age);
   else if(m.k==='note'){addLog(m.text,msg.date);if(age<60)toast(m.text,7000);if(age<60)home(true)}
   else if(m.k==='msg'){if(age<60)toast(m.text,5000)}
   else if(m.k==='bad'){head('연결이 끊겼어요','warn');$('lines').textContent=m.text;lock(true)}

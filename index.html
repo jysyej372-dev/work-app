@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.telegram.org; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#1E1F22"><title>업무앱</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1E1F22;color:#DCDDE1;font:16px/1.5 "Noto Sans KR","맑은 고딕",sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:22px;color:#fff;margin:0}h2{font-size:16px;color:#8FB8F0;margin:26px 0 10px}
+button{font:inherit;color:#fff;border:0;border-radius:10px;cursor:pointer;min-height:48px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid #8FB8F0;outline-offset:2px}
+button:active{filter:brightness(1.2)}button:disabled{opacity:.45}
+.sub{background:#2B2D31;border:1px solid #4A4D55}
+.box{background:#2B2D31;border-radius:12px;padding:14px 16px}
+#head{font-weight:700;font-size:18px;color:#fff}#head.ok{color:#6EC878}#head.warn{color:#F0B450}
+#lines{white-space:pre-line;color:#B9BBC2;font-size:15px;margin-top:4px}
+#btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#btns button{background:#3B6FB5;min-height:76px;font-weight:700;font-size:18px;padding:8px}
+#btns small{display:block;font-weight:400;font-size:13px;color:#D5E3F7}
+#btns .stop{background:#7A3036;grid-column:1/-1;min-height:56px}
+.row{display:flex;gap:10px;align-items:center}.row input{flex:1;min-width:0}
+input{font:inherit;width:100%;padding:11px 12px;background:#2B2D31;color:#fff;border:1px solid #5B5E66;border-radius:10px;min-height:48px}
+.todo{display:flex;gap:12px;align-items:center;width:100%;background:#2B2D31;text-align:left;padding:10px 14px;margin-bottom:8px;font-weight:400}
+.todo i{flex:none;width:24px;height:24px;border:2px solid #8FB8F0;border-radius:7px}
+.todo.done i{background:#6EC878;border-color:#6EC878}.todo.done span{text-decoration:line-through;color:#8B8E96}
+.todo span,.log p{overflow-wrap:anywhere;min-width:0}
+.tag{font-size:13px;color:#B9BBC2;margin:12px 0 6px}.tag.hot{color:#FF8A80}
+.log{padding:10px 0;border-bottom:1px solid #35373D}.log:last-child{border:0}
+.log time{font-size:13px;color:#9A9DA6}.log p{margin:2px 0 0;white-space:pre-line}
+label{display:block;font-weight:700;margin:16px 0 6px}.go{width:100%;background:#3B6FB5;font-weight:700;font-size:18px;margin-top:18px}
+#say{white-space:pre-line;margin-top:14px;color:#F0B450;min-height:24px}
+#shade{position:fixed;inset:0;background:#000A;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#sheet{background:#2B2D31;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom))}
+#sheet p{white-space:pre-line;font-size:18px;color:#fff;margin:0 0 16px}
+#sheet button{width:100%;margin-top:10px;background:#3B6FB5;font-weight:700;font-size:18px;min-height:54px}
+#sheet button.sub{background:#1E1F22}
+#toast{position:fixed;left:16px;right:16px;bottom:24px;margin:auto;max-width:528px;background:#4A4D55;color:#fff;border-radius:12px;padding:14px 16px;white-space:pre-line;z-index:6;box-shadow:0 6px 20px #0008}
+#new{width:100%;background:#8A6420;margin-bottom:12px}
+footer{margin-top:28px;display:flex;justify-content:space-between;align-items:center;color:#9A9DA6;font-size:13px}
+footer button{min-height:44px;padding:0 14px;font-size:14px}
+[hidden]{display:none!important}
+</style></head><body>
+<main id="setup" hidden>
+  <h1>업무앱 연결하기</h1>
+  <p>처음 한 번만 하면 돼요. 넣은 열쇠는 이 핸드폰에만 저장돼요.</p>
+  <label for="key">1. 핸드폰용 봇의 열쇠</label>
+  <input id="key" type="password" autocomplete="off" placeholder="BotFather가 준 긴 글">
+  <label for="pc">2. 업무앱 봇의 아이디</label>
+  <input id="pc" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: my_work_bot">
+  <label for="code">3. 업무앱에 보이는 숫자 6자리</label>
+  <input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="원격 지시 화면 4번">
+  <button class="go" id="link">연결하기</button><div id="say" role="status"></div>
+</main>
+<main id="app" hidden>
+  <header><h1>업무앱</h1><button class="sub" id="again" style="padding:0 16px">새로 고침</button></header>
+  <button id="new" hidden>새 화면이 나왔어요. 누르면 바꿔요</button>
+  <div class="box" role="status"><div id="head">PC에 묻는 중…</div><div id="lines"></div></div>
+  <h2>시키기</h2><div id="btns"></div>
+  <h2>할 일</h2>
+  <form class="row" id="addf"><input id="add" maxlength="200" placeholder="할 일 적기" aria-label="할 일 적기"><button class="sub" style="padding:0 14px" type="submit">추가</button><button class="sub" id="hot" style="padding:0 14px;color:#FF8A80" type="button">급함</button></form>
+  <div id="todos"></div>
+  <h2>지난 결과</h2><div class="box" id="logs"></div>
+  <footer><span id="ver"></span><button class="sub" id="off">이 핸드폰 연결 지우기</button></footer>
+</main>
+<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true"><p id="ask"></p><div id="opts"></div></div></div>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+// 화면 판 번호. 화면을 고쳐 올릴 때 하나 올리고, 업무앱의 $script:RemotePageNeed 도 필요하면 맞춘다
+var V=1,API='https://api.telegram.org';
+var $=function(i){return document.getElementById(i)},S=localStorage;
+var conf=JSON.parse(S.getItem('conf')||'null'),logs=JSON.parse(S.getItem('logs')||'[]'),offset=+(S.getItem('offset')||0);
+var want='',wait=null,ctl=null,gen=0,busy=false,trying=null,btnKey='';
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function rid(){var a=new Uint8Array(8);crypto.getRandomValues(a);return Array.from(a,function(b){return b.toString(16).padStart(2,'0')}).join('')}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+async function call(m,b,sig,k){
+  var r=await fetch(API+'/bot'+(k||(trying||conf).key)+'/'+m,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),signal:sig});
+  return r.json();
+}
+async function send(o){
+  o.v=V;o.id=rid();var to=trying||conf;if(o.q==='pair')to.id=o.id;
+  var r=await call('sendMessage',{chat_id:'@'+to.pc,text:JSON.stringify(o)});
+  if(!r.ok)throw new Error(r.description||'');
+  return o.id;
+}
+function toast(t,ms){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){$('toast').hidden=true},ms||4000)}
+function head(t,c){$('head').textContent=t;$('head').className=c||''}
+function noAnswer(){head('PC가 대답이 없어요','warn');$('lines').textContent='PC가 꺼졌거나 절전 중이거나, 업무앱이 꺼져 있어요.';lock(true)}
+function lock(on){document.querySelectorAll('#btns button').forEach(function(b){b.disabled=on})}
+function expect(){clearTimeout(wait);wait=setTimeout(noAnswer,12000)}
+async function home(quiet){
+  if(!quiet)head('PC에 묻는 중…');
+  try{expect();want=await send({q:'home'})}catch(e){clearTimeout(wait);if(!quiet){head('텔레그램에 연결하지 못했어요','warn');$('lines').textContent='인터넷을 확인해 주세요. '+(e.message||'')}}
+}
+async function ask(o,txt){
+  if(txt)toast(txt);
+  try{expect();await send(o)}catch(e){clearTimeout(wait);toast('보내지 못했어요. 인터넷을 확인해 주세요.')}
+}
+function addLog(t,d){logs.unshift({t:t,d:d});logs=logs.slice(0,30);S.setItem('logs',JSON.stringify(logs));drawLogs()}
+function drawLogs(){
+  var b=$('logs');b.textContent='';
+  if(!logs.length){b.textContent='아직 없어요.';return}
+  logs.forEach(function(l){var d=new Date(l.d*1000),e=el('div','log');
+    e.append(el('time','',(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')),el('p','',l.t));b.append(e)});
+}
+function closeSheet(){$('shade').hidden=true}
+function openSheet(m){
+  $('ask').textContent=m.text;var o=$('opts');o.textContent='';
+  (m.opts||[]).forEach(function(x){var b=el('button',/안 할/.test(x.t)?'sub':'',x.t);b.onclick=function(){closeSheet();ask({q:'pick',d:x.d})};o.append(b)});
+  $('shade').hidden=false;var f=o.querySelector('button');if(f)f.focus();
+}
+function drawHome(m){
+  busy=!!m.busy;
+  head(m.busy?'하는 중: '+m.busy:(m.block?'지금은 시킬 수 없어요':'지시를 받을 수 있어요'),m.busy||m.block?'warn':'ok');
+  $('lines').textContent=m.st||'';
+  var k=JSON.stringify(m.btn);
+  if(k!==btnKey){btnKey=k;var b=$('btns');b.textContent='';
+    (m.btn||[]).forEach(function(x){var e=el('button',x.c||'',x.t);if(x.s)e.append(el('small','',x.s));e.onclick=function(){ask({q:'press',b:x.i},x.t+' — PC에 묻는 중…')};b.append(e)})}
+  lock(false);
+  var w=$('todos'),h='';w.textContent='';
+  (m.todo||[]).forEach(function(x){
+    if(x.h!==h){h=x.h;w.append(el('div','tag'+(h==='급한 일'?' hot':''),h))}
+    var e=el('button','todo');e.append(el('i'),el('span','',x.t));
+    e.onclick=function(){e.classList.add('done');e.disabled=true;ask({q:'done',d:m.tid,n:x.n})};w.append(e)});
+  if(!(m.todo||[]).length)w.append(el('div','tag','남은 할 일이 없어요.'));
+  if(m.more)w.append(el('div','tag','그 밖에 '+m.more+'개 더 있어요.'));
+  $('new').hidden=!(m.need>V);
+}
+function got(msg){
+  var m;try{m=JSON.parse(msg.text)}catch(e){return}
+  if(!m||typeof m!=='object')return;
+  var age=Date.now()/1000-msg.date;
+  if(trying){
+    if(m.re!==trying.id)return;   // 지난번 연결 때의 답은 버림
+    if(m.k==='paired'){conf={key:trying.key,pc:trying.pc};trying=null;S.setItem('conf',JSON.stringify(conf));$('key').value='';$('code').value='';show();toast('업무앱과 연결됐어요.');home()}
+    else if(m.k==='bad'){$('say').textContent=m.text;trying=null;stop()}
+    return;
+  }
+  if(m.k!=='home'||m.re===want)clearTimeout(wait);
+  if(m.k==='home'){if(m.re===want||(age<30&&!m.re))drawHome(m)}
+  else if(m.k==='ask'){if(age<170){$('toast').hidden=true;openSheet(m)}}
+  else if(m.k==='note'){addLog(m.text,msg.date);if(age<60)toast(m.text,7000);if(age<60)home(true)}
+  else if(m.k==='msg'){if(age<60)toast(m.text,5000)}
+  else if(m.k==='bad'){head('연결이 끊겼어요','warn');$('lines').textContent=m.text;lock(true)}
+}
+async function loop(){
+  stop();var g=gen;
+  while(g===gen&&(conf||trying)&&!document.hidden){
+    ctl=new AbortController();var to=trying||conf;
+    try{
+      var r=await call('getUpdates',{offset:offset,timeout:25,allowed_updates:['message']},ctl.signal);
+      if(g!==gen)break;if(r.ok){r.result.forEach(function(u){
+          offset=u.update_id+1;S.setItem('offset',offset);var x=u.message;
+          if(x&&x.text&&x.from&&(x.from.username||'').toLowerCase()===to.pc.toLowerCase())got(x)})}
+      else if(r.error_code===409){if(!trying)head('다른 곳에서도 이 앱이 열려 있어요','warn');await sleep(4000)}
+      else if(r.error_code===401||r.error_code===404){if(trying){$('say').textContent='텔레그램이 모르는 열쇠래요. 다시 넣어 주세요.';trying=null}else head('열쇠가 맞지 않아요. 연결을 지우고 다시 넣어 주세요','warn');break}
+      else await sleep(3000);
+    }catch(e){if(document.hidden||g!==gen)break;await sleep(3000)}
+  }
+}
+function stop(){gen++;if(ctl)ctl.abort()}
+function show(){$('setup').hidden=!!conf;$('app').hidden=!conf;$('ver').textContent='화면 '+V+'판';drawLogs()}
+$('link').onclick=async function(){
+  var k=$('key').value.trim(),p=$('pc').value.trim().replace(/^@/,'').replace(/^https?:\/\/t\.me\//,''),c=$('code').value.trim(),s=$('say');
+  if(!/^\d{5,}:[\w-]{30,}$/.test(k)){s.textContent='1번 열쇠 모양이 아니에요. 숫자:영문 으로 된 긴 글만 넣어 주세요.';return}
+  if(!/^\w{5,32}$/.test(p)){s.textContent='2번에는 업무앱 봇의 영어 아이디를 넣어 주세요.';return}
+  if(!/^\d{6}$/.test(c)){s.textContent='3번에는 숫자 6자리를 넣어 주세요.';return}
+  s.textContent='연결하는 중…';$('link').disabled=true;stop();await sleep(200);
+  try{
+    var me=await call('getMe',{},null,k);
+    if(!me.ok)throw new Error('텔레그램이 모르는 열쇠래요. 다시 넣어 주세요.');
+    if(me.result.username.toLowerCase()===p.toLowerCase())throw new Error('업무앱 봇의 열쇠를 넣으셨어요. 핸드폰용으로 새로 만든 봇의 열쇠를 넣어 주세요.');
+    trying={key:k,pc:p};offset=0;loop();await send({q:'pair',code:c});
+    setTimeout(function(){if(trying&&trying.key===k){trying=null;stop();s.textContent='업무앱이 대답하지 않아요. PC 업무앱이 켜져 있는지, 숫자가 지금 보이는 것과 같은지 봐 주세요.'}},15000);
+  }catch(e){trying=null;stop();s.textContent=/BOT_TO_BOT/.test(e.message)?'두 봇 모두 봇끼리 대화를 켜야 해요.':(e.message||'텔레그램에 연결하지 못했어요. 인터넷을 확인해 주세요.')}
+  $('link').disabled=false;
+};
+$('again').onclick=function(){loop();home()};
+function add(p){var t=$('add').value.trim();if(!t){$('add').focus();return}$('add').value='';ask({q:'add',t:t,p:p})}
+$('addf').onsubmit=function(e){e.preventDefault();add('normal')};$('hot').onclick=function(){add('urgent')};
+$('off').onclick=function(){if(confirm('이 핸드폰에서 열쇠와 기록을 지울까요?\n다시 쓰려면 새로 연결해야 해요.')){stop();S.clear();conf=null;logs=[];offset=0;show()}};
+$('shade').onclick=function(e){if(e.target===$('shade'))closeSheet()};
+$('new').onclick=function(){location.reload()};
+document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else if(conf||trying){setTimeout(function(){loop();if(conf)home()},150)}});
+setInterval(function(){if(conf&&busy&&!document.hidden)home(true)},20000);
+show();if(conf){loop();home()}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+</script></body></html>

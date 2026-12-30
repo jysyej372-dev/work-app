@@ -38,6 +38,8 @@ label{display:block;font-weight:700;margin:16px 0 6px}.go{width:100%;background:
 #sheet p{white-space:pre-line;font-size:18px;color:#fff;margin:0 0 16px}
 #sheet button{width:100%;margin-top:10px;background:#3B6FB5;font-weight:700;font-size:18px;min-height:54px}
 #sheet button.sub{background:#1E1F22}
+#opts .list{max-height:46vh;overflow-y:auto}
+#opts .todo{background:#1E1F22;font-weight:400;font-size:16px;margin:0 0 8px;min-height:52px}#opts .todo.on i{background:#8FB8F0}#opts .todo small{display:block;color:#F0B450}
 #toast{position:fixed;left:16px;right:16px;bottom:24px;margin:auto;max-width:528px;background:#4A4D55;color:#fff;border-radius:12px;padding:14px 16px;white-space:pre-line;z-index:6;box-shadow:0 6px 20px #0008}
 #new{width:100%;background:#8A6420;margin-bottom:12px}
 footer{margin-top:28px;display:flex;justify-content:space-between;align-items:center;color:#9A9DA6;font-size:13px}
@@ -71,7 +73,7 @@ footer button{min-height:44px;padding:0 14px;font-size:14px}
 <script>
 'use strict';
 // 화면 판 번호. 화면을 고쳐 올릴 때 하나 올리고, 업무앱의 $script:RemotePageNeed 도 필요하면 맞춘다
-var V=1,API='https://api.telegram.org';
+var V=2,API='https://api.telegram.org';
 var $=function(i){return document.getElementById(i)},S=localStorage;
 var conf=JSON.parse(S.getItem('conf')||'null'),logs=JSON.parse(S.getItem('logs')||'[]'),offset=+(S.getItem('offset')||0);
 var want='',wait=null,ctl=null,gen=0,busy=false,trying=null,btnKey='';
@@ -108,9 +110,21 @@ function drawLogs(){
   logs.forEach(function(l){var d=new Date(l.d*1000),e=el('div','log');
     e.append(el('time','',(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')),el('p','',l.t));b.append(e)});
 }
+var sheetLock=false;
+// 여러 개 고르기(이관 처리): 처음엔 모두 꺼져 있고, 고른 번호만 보낸다
+function openPick(m){
+  sheetLock=true;$('ask').textContent=m.text;var o=$('opts');o.textContent='';var on={},w=el('div','list');
+  var go=el('button','','저장할 것을 골라 주세요');go.disabled=true;
+  (m.items||[]).forEach(function(x){var b=el('button','todo'),s=el('span','',x.t);b.append(el('i'),s);
+    if(x.why){s.append(el('small','',x.why));b.disabled=true}
+    else{b.setAttribute('aria-pressed','false');b.onclick=function(){if(on[x.n])delete on[x.n];else on[x.n]=1;b.classList.toggle('on',!!on[x.n]);b.setAttribute('aria-pressed',String(!!on[x.n]));var k=Object.keys(on).length;go.disabled=!k;go.textContent=k?k+'건 저장하러 가기':'저장할 것을 골라 주세요'}}
+    w.append(b)});
+  go.onclick=function(){closeSheet();ask({q:'choose',d:m.tid,n:Object.keys(on).map(Number)},'PC에 묻는 중…')};
+  var no=el('button','sub','닫기 (저장 안 함)');no.onclick=closeSheet;o.append(w,go,no);$('shade').hidden=false;
+}
 function closeSheet(){$('shade').hidden=true}
 function openSheet(m){
-  $('ask').textContent=m.text;var o=$('opts');o.textContent='';
+  sheetLock=false;  $('ask').textContent=m.text;var o=$('opts');o.textContent='';
   (m.opts||[]).forEach(function(x){var b=el('button',/안 할/.test(x.t)?'sub':'',x.t);b.onclick=function(){closeSheet();ask({q:'pick',d:x.d})};o.append(b)});
   $('shade').hidden=false;var f=o.querySelector('button');if(f)f.focus();
 }
@@ -144,6 +158,7 @@ function got(msg){
   if(m.k!=='home'||m.re===want)clearTimeout(wait);
   if(m.k==='home'){if(m.re===want||(age<30&&!m.re))drawHome(m)}
   else if(m.k==='ask'){if(age<170){$('toast').hidden=true;openSheet(m)}}
+  else if(m.k==='pick'){if(age<290){$('toast').hidden=true;openPick(m)}else toast('시간이 지난 목록이에요. [이관 처리]를 다시 눌러 주세요.')}
   else if(m.k==='note'){addLog(m.text,msg.date);if(age<60)toast(m.text,7000);if(age<60)home(true)}
   else if(m.k==='msg'){if(age<60)toast(m.text,5000)}
   else if(m.k==='bad'){head('연결이 끊겼어요','warn');$('lines').textContent=m.text;lock(true)}
@@ -184,7 +199,7 @@ $('again').onclick=function(){loop();home()};
 function add(p){var t=$('add').value.trim();if(!t){$('add').focus();return}$('add').value='';ask({q:'add',t:t,p:p})}
 $('addf').onsubmit=function(e){e.preventDefault();add('normal')};$('hot').onclick=function(){add('urgent')};
 $('off').onclick=function(){if(confirm('이 핸드폰에서 열쇠와 기록을 지울까요?\n다시 쓰려면 새로 연결해야 해요.')){stop();S.clear();conf=null;logs=[];offset=0;show()}};
-$('shade').onclick=function(e){if(e.target===$('shade'))closeSheet()};
+$('shade').onclick=function(e){if(e.target===$('shade')&&!sheetLock)closeSheet()};
 $('new').onclick=function(){location.reload()};
 document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else if(conf||trying){setTimeout(function(){loop();if(conf)home()},150)}});
 setInterval(function(){if(conf&&busy&&!document.hidden)home(true)},20000);

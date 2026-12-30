@@ -47,9 +47,9 @@ footer button{min-height:44px;padding:0 14px;font-size:14px}
 <main id="setup" hidden>
   <h1>업무앱 연결하기</h1>
   <p>처음 한 번만 하면 돼요. 넣은 열쇠는 이 핸드폰에만 저장돼요.</p>
-  <label for="key">1. 핸드폰용 봇의 열쇠</label>
+  <label for="key">1. 핸드폰용 봇(새로 만든 봇)의 열쇠</label>
   <input id="key" type="password" autocomplete="off" placeholder="BotFather가 준 긴 글">
-  <label for="pc">2. 업무앱 봇의 아이디</label>
+  <label for="pc">2. 업무앱 봇(처음 만든 봇)의 아이디</label>
   <input id="pc" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: my_work_bot">
   <label for="code">3. 업무앱에 보이는 숫자 6자리</label>
   <input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="원격 지시 화면 4번">
@@ -174,7 +174,7 @@ $('link').onclick=async function(){
   try{
     var me=await call('getMe',{},null,k);
     if(!me.ok)throw new Error('텔레그램이 모르는 열쇠래요. 다시 넣어 주세요.');
-    if(me.result.username.toLowerCase()===p.toLowerCase())throw new Error('업무앱 봇의 열쇠를 넣으셨어요. 핸드폰용으로 새로 만든 봇의 열쇠를 넣어 주세요.');
+    if(me.result.username.toLowerCase()===p.toLowerCase())throw new Error('1번과 2번이 같은 봇이에요. 1번에는 새로 만든 핸드폰용 봇의 열쇠를, 2번에는 업무앱 화면 4번에 보이는 아이디를 넣어 주세요.');
     trying={key:k,pc:p};offset=0;loop();await send({q:'pair',code:c});
     setTimeout(function(){if(trying&&trying.key===k){trying=null;stop();s.textContent='업무앱이 대답하지 않아요. PC 업무앱이 켜져 있는지, 숫자가 지금 보이는 것과 같은지 봐 주세요.'}},15000);
   }catch(e){trying=null;stop();s.textContent=/BOT_TO_BOT/.test(e.message)?'두 봇 모두 봇끼리 대화를 켜야 해요.':(e.message||'텔레그램에 연결하지 못했어요. 인터넷을 확인해 주세요.')}
